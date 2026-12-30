@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentRelay 盐城站改造版 — 四个 AI Agent 接力交付</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0f1e;--panel:#111830;--panel2:#16203f;--line:#26315e;
+    --text:#eef2ff;--muted:#9aa7d0;--accent:#6c8cff;--green:#34d399;
+    --amber:#fbbf24;--red:#f87171;--purple:#c084fc;
+  }
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+    background:radial-gradient(900px 500px at 80% -10%,#1d2a5e 0,transparent 60%),
+               radial-gradient(700px 400px at 0% 110%,#0f2f2f 0,transparent 55%),var(--bg);
+    color:var(--text);min-height:100vh;line-height:1.6}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  header{padding:36px 0 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .logo{font-size:34px;font-weight:800;letter-spacing:-.5px}
+  .logo span{color:var(--accent)}
+  .logo small{font-size:15px;font-weight:600;color:var(--amber);margin-left:10px;letter-spacing:.08em}
+  .tag{color:var(--muted);margin-top:6px;font-size:15px}
+  .badge{border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:999px;color:var(--muted);font-size:13px}
+  .badge b{color:var(--green)}
+  main{padding:18px 0 44px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:18px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.35);margin-top:16px}
+  .card:first-child{margin-top:0}
+  h2{font-size:16px;margin-bottom:12px}
+  h2 .sub{color:var(--muted);font-size:12.5px;font-weight:400;margin-left:8px}
+  .taskrow{display:flex;gap:12px;flex-wrap:wrap}
+  input[type=text],input[type=password]{background:#0d1430;border:1px solid var(--line);border-radius:12px;
+    color:var(--text);padding:13px 15px;font-size:15px;outline:none;font-family:inherit}
+  input:focus{border-color:var(--accent)}
+  #task{flex:1;min-width:260px;font-size:16px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:13px 22px;
+    font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  button:hover{filter:brightness(1.12)}
+  button:disabled{opacity:.5;cursor:wait}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:600}
+  button.ghost:hover{color:var(--text);border-color:var(--accent)}
+  .chips{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:#0d1430;border:1px solid var(--line);color:var(--muted);border-radius:999px;
+    padding:7px 13px;font-size:13px;cursor:pointer}
+  .chip:hover{color:var(--text);border-color:var(--accent)}
+  .modebar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .seg{display:flex;background:#0d1430;border:1px solid var(--line);border-radius:999px;padding:4px}
+  .seg button{background:transparent;color:var(--muted);border-radius:999px;padding:8px 18px;font-size:14px}
+  .seg button.on{background:var(--accent);color:#fff}
+  .mode-note{color:var(--muted);font-size:13px}
+  .mode-note b{color:var(--amber)}
+  #byok{display:none;border-top:1px dashed var(--line);margin-top:16px;padding-top:16px}
+  #byok.show{display:block}
+  .byok-grid{display:grid;grid-template-columns:1.6fr 1fr auto;gap:12px;align-items:end}
+  @media(max-width:760px){.byok-grid{grid-template-columns:1fr}}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .field input{width:100%}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:10px;line-height:1.7}
+  .hint code{background:#0d1430;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
+  .agents{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+  @media(max-width:900px){.agents{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.agents{grid-template-columns:1fr}}
+  .agent{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
+    transition:.3s;opacity:.55;position:relative}
+  .agent.active{opacity:1;border-color:var(--accent);box-shadow:0 0 0 2px rgba(108,140,255,.35),0 14px 30px rgba(0,0,0,.35);transform:translateY(-3px)}
+  .agent.done{opacity:1;border-color:rgba(52,211,153,.55)}
+  .avatar{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;
+    font-size:21px;font-weight:800;margin-bottom:12px}
+  .a1{background:#1d2c5e;color:#a9c0ff}.a2{background:#0f3535;color:#7ee8c7}
+  .a3{background:#3a2a12;color:#ffd479}.a4{background:#2e1a47;color:#d8b4fe}
+  .agent h3{font-size:16.5px}
+  .agent h3 .en{color:var(--muted);font-size:12px;font-weight:500;margin-left:6px}
+  .role{color:var(--muted);font-size:13px;margin:4px 0 10px;line-height:1.55}
+  .pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;margin-bottom:10px}
+  .pill.sim{background:rgba(154,167,208,.14);color:var(--muted)}
+  .pill.real{background:rgba(52,211,153,.16);color:var(--green)}
+  .status{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+  .agent.active .status{color:var(--amber)}
+  .agent.done .status{color:var(--green)}
+  .bar{height:6px;background:#0d1430;border-radius:99px;margin-top:12px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--green));
+    border-radius:99px;transition:width .5s}
+  .arrow{text-align:center;color:var(--muted);font-size:13px;margin:12px 0 0;letter-spacing:.18em}
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  #log{font-size:14px;line-height:1.7;min-height:320px;max-height:520px;overflow:auto}
+  .line{padding:8px 11px;border-radius:9px;margin-bottom:6px;background:rgba(255,255,255,.03);animation:pop .35s ease;white-space:pre-wrap;word-break:break-word}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .who{font-weight:800}
+  .planner{color:var(--accent)}.coder{color:var(--green)}.reviewer{color:var(--amber)}
+  .summarizer{color:var(--purple)}.system{color:var(--muted)}
+  .handoff{border:1px dashed var(--line);color:var(--muted);text-align:center;font-size:12.5px;cursor:pointer}
+  .handoff:hover{border-color:var(--accent);color:var(--text)}
+  .debate{border-left:3px solid var(--amber);background:rgba(251,191,36,.06)}
+  .arbitrate{border-left:3px solid var(--accent);background:rgba(108,140,255,.08)}
+  .bug{border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.08)}
+  .fix{border:1px solid rgba(52,211,153,.5);background:rgba(52,211,153,.08)}
+  .real-out{border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.05)}
+  .err{border:1px solid rgba(248,113,113,.6);background:rgba(248,113,113,.1)}
+  #inspector{display:none}
+  #inspector h3{font-size:14px;margin-bottom:8px;color:var(--accent)}
+  #inspector pre{white-space:pre-wrap;font-size:13px;line-height:1.7;color:#dbe4ff;font-family:inherit}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .metric{background:#0d1430;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .metric b{font-size:27px;display:block}
+  .metric span{color:var(--muted);font-size:13px}
+  #final{white-space:pre-wrap;line-height:1.7;color:#dbe4ff;background:#0d1430;
+    border:1px solid var(--line);border-radius:14px;padding:16px;min-height:110px;font-size:14px}
+  #diff{margin-top:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;display:none}
+  #diff .del{background:rgba(248,113,113,.12);color:#fca5a5;padding:3px 8px;border-radius:6px}
+  #diff .add{background:rgba(52,211,153,.12);color:#6ee7b7;padding:3px 8px;border-radius:6px}
+  #diff .ctx{color:var(--muted);padding:3px 8px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12.5px}
+  td code{font-size:12.5px;color:#a9c0ff}
+  details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:#0d1430}
+  summary{cursor:pointer;font-weight:700;font-size:14px}
+  details pre{white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.75;color:#dbe4ff;margin-top:10px}
+  .empty{color:var(--muted);font-size:13.5px}
+  footer{padding:0 0 36px;color:var(--muted);font-size:13px;line-height:1.8}
+  footer b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="logo">Agent<span>Relay</span><small>盐城站改造版</small></div>
+    <div class="tag">一个任务，四个 AI Agent 接力：规划 → 构建 → 审查 → 修复 → 汇总，每次交接都看得见。</div>
+  </div>
+  <div class="badge">开放盐城 OPC 社区平台 · 审查环节 <b>真实模型调用</b></div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="modebar">
+      <div class="seg" role="tablist" aria-label="运行模式">
+        <button id="modeSim" class="on" type="button">模拟模式</button>
+        <button id="modeByok" type="button">真实调用模式</button>
+      </div>
+      <span class="mode-note" id="modeNote">当前为<b>模拟模式</b>：四环节均为本地规则引擎演示，不产生真实模型调用。</span>
+    </div>
+    <div class="taskrow">
+      <input id="task" type="text" value="为汽车零部件制造企业做售后工单自动分派规则" aria-label="任务">
+      <button id="run" type="button">▶ 开始接力</button>
+    </div>
+    <div class="chips">
+      <span class="chip">为汽车零部件制造企业做售后工单自动分派规则</span>
+      <span class="chip">为 OPC 创业社区策划一场线下沙龙活动方案</span>
+      <span class="chip">做一个学生学习计划工具</span>
+      <span class="chip">分析销售数据，找出营收下滑原因</span>
+    </div>
+    <div id="byok">
+      <div class="byok-grid">
+        <div class="field">
+          <label for="apiKey">你的 OpenCSG API Key（BYOK，仅存本机浏览器）</label>
+          <input id="apiKey" type="password" placeholder="gw-sk-…" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="model">模型</label>
+          <input id="model" type="text" value="deepseek-v4.1-flash-1017">
+        </div>
+        <button id="clearKey" class="ghost" type="button">清除 Key</button>
+      </div>
+      <p class="hint">
+        真实调用模式下，只有<b>审查 Agent</b> 会调用平台模型：请求发往
+        <code>https://opencsg.com/aigateway/v1/chat/completions</code>（OpenAI 兼容接口）。
+        Key 只保存在你浏览器的 localStorage 里，只发送给 opencsg.com，本站不收集、不上传到其他服务器；
+        规划、构建、汇总三环节仍为本地模拟并已标注。调用会消耗你账号的 Token 额度。
+      </p>
+    </div>
+  </section>
+
+  <section class="agents" id="agents">
+    <article class="agent" data-agent="planner">
+      <div class="avatar a1">规</div><h3>规划<span class="en">Planner</span></h3>
+      <p class="role">拆解任务、选定方案、定义什么叫“做完”。</p>
+      <span class="pill sim">模拟</span>
+      <div class="status">待命</div><div class="bar"><i></i></div>
+    </article>
+    <article class="agent" data-agent="coder">
+      <div class="avatar a2">建</div><h3>构建<span class="en">Builder</span></h3>
+      <p class="role">产出初版方案，把中间产物交给审查。</p>
+      <span class="pill sim">模拟</span>
+      <div class="status">待命</div><div class="bar"><i></i></div>
+    </article>
+    <article class="agent" data-agent="reviewer">
+      <div class="avatar a3">审</div><h3>审查<span class="en">Reviewer</span></h3>
+      <p class="role">查边界情况和硬伤，给出可复现的问题报告。</p>
+      <span class="pill sim" id="reviewerPill">模拟</span>
+      <div class="status">待命</div><div class="bar"><i></i></div>
+    </article>
+    <article class="agent" data-agent="summarizer">
+      <div class="avatar a4">汇</div><h3>汇总<span class="en">Summarizer</span></h3>
+      <p class="role">打包交付：做了什么、怎么用、下一步。</p>
+      <span class="pill sim">模拟</span>
+      <div class="status">待命</div><div class="bar"><i></i></div>
+    </article>
+  </section>
+  <div class="arrow">规划 → 构建 → 审查 → 构建（修复）→ 汇总</div>
+
+  <section class="grid">
+    <div class="card">
+      <h2>接力日志<span class="sub">点任意交接记录可查看中间产物</span></h2>
+      <div id="log"><div class="line"><span class="who system">系统</span> — 点“开始接力”，看四个 Agent 怎么协作。真实调用模式下审查环节会真调平台模型。</div></div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>本次运行</h2>
+        <div class="metrics">
+          <div class="metric"><b id="mAgents">0</b><span>参与 Agent</span></div>
+          <div class="metric"><b id="mHandoffs">0</b><span>产物交接</span></div>
+          <div class="metric"><b id="mBugs">0</b><span>审查发现问题</span></div>
+          <div class="metric"><b id="mCalls">0</b><span>真实模型调用</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>最终交付</h2>
+        <div id="final">接力完成后，结果会出现在这里。</div>
+        <div id="diff"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="inspector">
+    <h3 id="inspTitle">中间产物</h3>
+    <pre id="inspBody"></pre>
+  </section>
+
+  <section class="card">
+    <h2>模型调用记录<span class="sub">本次页面会话内的真实调用，脱敏展示，不含 Key</span></h2>
+    <div id="callLog"><p class="empty">暂无真实调用。切到真实调用模式、填入自己的 Key 后运行一次，这里会出现记录。</p></div>
+  </section>
+
+  <section class="card">
+    <h2>真实调用证据<span class="sub">参赛方账号实测，2026-12-28，审查环节</span></h2>
+    <div id="evidence"></div>
+    <p class="hint">说明：该模型为推理型模型，推理 token 计入输出预算；两条测试均在 max_tokens=800 上限处截断（finish_reason=length），
+    正文问题清单完整、仅结尾结论句被截断，如实保留。Demo 真实调用模式将 max_tokens 提高到 1600 以避免截断。</p>
+  </section>
+</main>
+
+<footer>
+  <b>原有基础</b>：四 Agent 接力界面、交接产物查看、审查争议与修复差异演示，来自参赛方此前作品 AgentRelay（单文件前端模拟）。<br>
+  <b>赛期新增</b>：审查环节接入开放盐城 OPC 社区平台模型（OpenCSG Model API，OpenAI 兼容接口），
+  支持访客自带 Key 真实调用，调用记录脱敏留存；盐城制造与园区运营两个场景的真实测试记录见上表。<br>
+  模拟环节已逐项标注，不冒充真实调用；页面不收集访客 Key，Key 仅存访客本机浏览器。
+</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const API_BASE='https://opencsg.com/aigateway/v1';
+let mode='sim', running=false, callCount=0;
+
+/* ---------- 场景库：规划/构建为本地模拟，draft 是交给审查 Agent 的初版方案 ---------- */
+function planFor(task){
+  const t=task.toLowerCase();
+  if(t.includes('工单')||t.includes('售后')||t.includes('制造')){
+    return {kind:'ticket',stack:'规则引擎 + 技能标签匹配',
+      steps:['梳理工单来源与故障分类','定义客户等级与优先级规则','设计技能标签匹配与派单','设定升级时限与评价闭环'],
+      draft:'1. 按客户等级分派：A级客户工单优先派给高级工程师，B/C级派给普通工程师；\n2. 按故障类型匹配技能标签，无匹配时随机派给当班工程师；\n3. 工单超过48小时未处理自动升级给主管；\n4. 工程师完成工单后客户48小时内未评价视为满意。',
+      bug:'审查发现：无技能匹配时“随机派单”，且未考虑工程师负载与休假，安全类故障也可能被普通工单挤占。',
+      fix:'构建修复：改为安全/停线优先 + 技能矩阵与负载匹配，无匹配转专家池，禁止随机派单。',
+      deliver:'售后工单分派规则 v2：安全与停线故障直通、技能与负载匹配派单、SLA 分级升级、未评价单独记录并抽样回访。',
+      debate:{defense:'随机派单只是兜底，实际很少发生。',rebuttal:'兜底恰恰发生在最难的故障上，错配一次就是停线半天。',ruling:'兜底必须进专家池，不许随机。'},
+      diff:['- 无匹配 → 随机派给当班工程师','+ 无匹配 → 转专家池/技能组负责人，按负载与休假状态派单']};
+  }
+  if(t.includes('沙龙')||t.includes('活动')||t.includes('园区')||t.includes('社区')){
+    return {kind:'event',stack:'活动运营清单 + 报名转化漏斗',
+      steps:['明确目标人群与活动主题','排流程与时长','估到场人数与物料','定宣传节奏与报名方式'],
+      draft:'1. 主题《AI工具大赏》，周六下午2点在园区会议室举办，时长3小时；\n2. 流程：领导致辞30分钟、5位嘉宾每人分享30分钟、自由交流30分钟；\n3. 预计到场100人，现场扫码签到，茶歇按100人份准备；\n4. 宣传：活动前3天在社区群发一条通知。',
+      bug:'审查发现：流程合计 30+5×30+30=210 分钟，超出宣称的 3 小时；且无报名机制，100 人到场预估无依据。',
+      fix:'构建修复：致辞压到 10 分钟、嘉宾 5×20 分钟、留 40 分钟互动；改提前报名+候补，茶歇按确认人数备。',
+      deliver:'沙龙方案 v2：3 小时流程配平、提前报名与候补、按确认人数备物料、提前 7 天预热宣传。',
+      debate:{defense:'超时一点没关系，大家聊得开心就行。',rebuttal:'宣称 3 小时实际 3.5 小时，一人公司创业者下午还有业务要处理。',ruling:'时长必须配平，报名机制必须有。'},
+      diff:['- 30+5×30+30=210 分钟（宣称 3 小时）','+ 10+5×20+40=150 分钟 + 签到缓冲，合计 3 小时内']};
+  }
+  if(t.includes('学习')||t.includes('计划')||t.includes('学生')){
+    return {kind:'planner',stack:'单文件 Web 应用 + 本地存储',
+      steps:['定义科目、截止日期与学习时段','设计今日视图与周计划','实现添加/完成学习记录','加入连续打卡与数据持久化'],
+      draft:'学习计划工具初版：今日/周视图、添加与完成学习时段、连续打卡、本地保存进度。完成按钮可重复点击，学习时长直接累加。',
+      bug:'审查发现：重复点击“完成”会重复累计学习时长。',
+      fix:'构建修复：完成操作改为幂等，并补回归测试。',
+      deliver:'学习计划工具：今日/周视图、时段记录、连续打卡、进度持久化。',
+      debate:{defense:'重复点完成是用户误操作，不算 bug。',rebuttal:'它虚增学习时长——这是学生最信任的指标，已复现两次。',ruling:'幂等成本很低，修掉并加测试。'},
+      diff:['- complete(id){ minutes += session.minutes; }','+ complete(id){ if(done.has(id)) return; done.add(id); minutes += session.minutes; }']};
+  }
+  if(t.includes('数据')||t.includes('销售')||t.includes('营收')||t.includes('分析')){
+    return {kind:'analysis',stack:'数据清洗 → 聚合 → 归因说明',
+      steps:['探查数据并标记缺失值','按周与渠道聚合营收','对比同期定位下滑来源','写出带证据的结论'],
+      draft:'销售分析初版：营收同比下滑 18%，各渠道普遍走弱。聚合时直接对订单金额求和，未处理退款订单。',
+      bug:'审查发现：退款被计入正营收，下滑幅度被夸大。',
+      fix:'构建修复：聚合前扣除退款，下滑由 18% 修正为真实的 7%。',
+      deliver:'分析结论：营收真实下滑 7%，主要来自单一渠道；退款曾夸大表观跌幅。',
+      debate:{defense:'退款只占订单 3%，趋势结论不变。',rebuttal:'3% 的订单贡献了 18% 跌幅里的 11 个点，标题数字是错的。',ruling:'数字必须站得住，扣退款重跑。'},
+      diff:['- revenue = sum(order.amount)','+ revenue = sum(order.amount) - sum(order.refunds)  # 跌幅 18% -> 7%']};
+  }
+  return {kind:'app',stack:'单文件 Web 应用 + 本地存储',
+    steps:['明确核心用户任务','设计最小可用功能集','构建可交互原型','加入持久化与空状态处理'],
+    draft:'原型初版：核心流程可跑通，状态本地保存。输入框为空时点击添加，会生成一条空白记录。',
+    bug:'审查发现：空输入会生成空白记录，污染保存数据。',
+    fix:'构建修复：输入校验 + 友好提示，不再生成空白记录。',
+    deliver:'可运行原型：核心流程、状态保存、友好的空状态提示。',
+    debate:{defense:'空白记录无害，用户删掉就行。',rebuttal:'它会污染保存状态，后续计数全跟着错。',ruling:'在边界上校验，友好提示，不留空白记录。'},
+    diff:['- add(text){ items.push(text); }','+ add(text){ if(!text.trim()) return hint("先输入内容"); items.push(text); }']};
+}
+
+/* ---------- 界面工具 ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function setAgent(name,state,pct){
+  const el=document.querySelector('[data-agent="'+name+'"]');
+  el.classList.toggle('active',state==='active');
+  el.classList.toggle('done',state==='done');
+  el.querySelector('.status').textContent=state==='active'?'工作中…':state==='done'?'已完成 ✓':'待命';
+  el.querySelector('.bar i').style.width=pct+'%';
+}
+function resetAgents(){['planner','coder','reviewer','summarizer'].forEach(a=>setAgent(a,'idle',0));}
+function log(who,text,cls){
+  const d=document.createElement('div');d.className='line '+(cls||'');
+  d.innerHTML='<span class="who '+who.toLowerCase()+'">'+who+'</span> — '+esc(text);
+  $('#log').appendChild(d);$('#log').scrollTop=$('#log').scrollHeight;
+}
+function inspect(title,body){
+  $('#inspector').style.display='block';
+  $('#inspTitle').textContent='中间产物 — '+title;
+  $('#inspBody').textContent=body;
+  $('#inspector').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function handoff(text,title,body){
+  const d=document.createElement('div');d.className='line handoff';
+  d.textContent='⇢ 交接 · '+text+'（点击查看产物）';
+  d.addEventListener('click',()=>inspect(title||text,body||''));
+  $('#log').appendChild(d);$('#log').scrollTop=$('#log').scrollHeight;
+}
+function addCallRecord(rec){
+  callCount++;$('#mCalls').textContent=callCount;
+  const box=$('#callLog');
+  if(callCount===1)box.innerHTML='<table><thead><tr><th>时间</th><th>环节</th><th>模型</th><th>Token 用量</th><th>耗时</th><th>状态</th></tr></thead><tbody id="callRows"></tbody></table>';
+  const tr=document.createElement('tr');
+  tr.innerHTML='<td>'+esc(rec.time)+'</td><td>'+esc(rec.stage)+'</td><td><code>'+esc(rec.model)+'</code></td><td>'
+    +esc(rec.usage)+'</td><td>'+esc(rec.elapsed)+'</td><td>'+esc(rec.status)+'</td>';
+  $('#callRows').appendChild(tr);
+}
+
+/* ---------- 真实调用：审查 Agent ---------- */
+async function callReviewer(task,p){
+  const key=$('#apiKey').value.trim();
+  const model=$('#model').value.trim()||'deepseek-v4.1-flash-1017';
+  if(!key)throw new Error('未填写 API Key。请在上方填入你自己的 OpenCSG API Key，或切回模拟模式。');
+  const prompt='你是 AgentRelay 的审查 Agent。任务：'+task+'。\n构建 Agent 给出的初版方案如下：\n'+p.draft
+    +'\n请审查这份方案，找出 3 到 5 个具体问题，每个问题按「问题 / 严重程度（高/中/低）/ 修复建议」列出，'
+    +'最后给一句总体结论。直接输出审查结果，控制在 600 字以内。';
+  const t0=performance.now();
+  let resp;
+  try{
+    resp=await fetch(API_BASE+'/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:model,max_tokens:1600,temperature:0.3,
+        messages:[{role:'user',content:prompt}]})
+    });
+  }catch(e){
+    throw new Error('网络请求失败（'+e.message+'）。可能是网络问题或浏览器跨域限制；未产生真实调用结果，不会用模拟冒充。');
+  }
+  const elapsed=((performance.now()-t0)/1000).toFixed(1)+' 秒';
+  let data=null;
+  try{data=await resp.json();}catch(e){}
+  if(!resp.ok){
+    const msg=data&&data.error?(data.error.message||JSON.stringify(data.error)):'HTTP '+resp.status;
+    addCallRecord({time:new Date().toLocaleTimeString('zh-CN'),stage:'审查',model:model,
+      usage:'—',elapsed:elapsed,status:'失败'});
+    throw new Error('平台返回错误：'+msg+'。请检查 Key 与模型名；未产生真实调用结果，不会用模拟冒充。');
+  }
+  const choice=(data.choices||[])[0]||{};
+  const content=((choice.message||{}).content||'').trim();
+  const usage=data.usage||{};
+  addCallRecord({time:new Date().toLocaleTimeString('zh-CN'),stage:'审查',
+    model:data.model||model,
+    usage:'输入 '+(usage.prompt_tokens??'—')+' / 输出 '+(usage.completion_tokens??'—')+' / 合计 '+(usage.total_tokens??'—'),
+    elapsed:elapsed,status:content?'成功':'成功但正文为空'});
+  if(!content){
+    throw new Error('模型已响应但正文为空（推理 token 耗尽输出预算，finish_reason='+(choice.finish_reason||'未知')
+      +'）。这是真实调用的真实结果，未用模拟冒充；可换模型或重试。');
+  }
+  return {content:content,model:data.model||model,usage:usage,elapsed:elapsed,
+          finish:choice.finish_reason||''};
+}
+
+/* ---------- 接力主流程 ---------- */
+async function run(){
+  if(running)return;running=true;
+  const btn=$('#run');btn.disabled=true;btn.textContent='接力中…';
+  const task=$('#task').value.trim()||'为汽车零部件制造企业做售后工单自动分派规则';
+  const p=planFor(task);
+  $('#log').innerHTML='';resetAgents();
+  $('#mAgents').textContent='0';$('#mHandoffs').textContent='0';$('#mBugs').textContent='0';
+  $('#final').textContent='接力进行中…';$('#diff').style.display='none';$('#inspector').style.display='none';
+  let handoffs=0;
+  const done=()=>{btn.disabled=false;btn.textContent='▶ 开始接力';running=false;};
+
+  log('系统','收到新任务：“'+task+'”'+(mode==='byok'?'（真实调用模式：审查环节真调平台模型）':'（模拟模式）'));
+  await sleep(550);
+
+  setAgent('planner','active',40);
+  log('规划','拆解为 '+p.steps.length+' 步。方案形态：'+p.stack+'。');await sleep(700);
+  for(const s of p.steps){log('规划','• '+s);await sleep(360);}
+  setAgent('planner','done',100);$('#mAgents').textContent='1';
+  handoff('plan.md → 构建','plan.md','# 计划\n任务：'+task+'\n方案形态：'+p.stack+'\n\n步骤：\n'
+    +p.steps.map((x,i)=>(i+1)+'. '+x).join('\n')
+    +'\n\n完成定义：核心流程可跑通、边界情况经审查、交付说明齐全。');
+  handoffs++;$('#mHandoffs').textContent=handoffs;await sleep(520);
+
+  setAgent('coder','active',45);
+  log('构建','按计划产出初版方案…');await sleep(800);
+  log('构建','初版完成，交给审查 Agent。');await sleep(560);
+  setAgent('coder','done',100);$('#mAgents').textContent='2';
+  handoff('初版方案 → 审查','初版方案','任务：'+task+'\n\n初版方案：\n'+p.draft
+    +'\n\n已知风险：边界情况未审查——这正是审查 Agent 的工作。');
+  handoffs++;$('#mHandoffs').textContent=handoffs;await sleep(520);
+
+  setAgent('reviewer','active',50);
+  let reviewText='';
+  if(mode==='byok'){
+    log('审查','正在调用开放盐城 OPC 社区平台模型审查初版方案…');
+    try{
+      const r=await callReviewer(task,p);
+      reviewText=r.content;
+      log('审查','真实模型审查结果（模型 '+r.model+'，耗时 '+r.elapsed
+        +'，合计 '+(r.usage.total_tokens??'—')+' tokens）：\n'+r.content,'real-out');
+      const n=(r.content.match(/严重程度/g)||[]).length;
+      $('#mBugs').textContent=n||'—';
+    }catch(e){
+      setAgent('reviewer','idle',0);
+      log('系统','真实调用失败，接力已停止。'+e.message,'err');
+      $('#final').textContent='本次接力在审查环节停止：真实模型调用未成功，原因见日志。\n'
+        +'没有用模拟结果冒充真实调用。修好 Key/网络后可重试，或切回模拟模式看完整演示。';
+      done();return;
+    }
+  }else{
+    log('审查','运行边界情况检查…（模拟）');await sleep(800);
+    log('审查',p.bug,'bug');$('#mBugs').textContent='1';await sleep(760);
+    const db=p.debate;
+    setAgent('coder','active',60);log('构建','“'+db.defense+'”','debate');await sleep(850);
+    setAgent('reviewer','active',75);log('审查','“'+db.rebuttal+'”','debate');await sleep(850);
+    setAgent('planner','active',85);log('规划','仲裁：'+db.ruling,'arbitrate');await sleep(850);
+    setAgent('planner','done',100);
+    reviewText=p.bug;
+  }
+  setAgent('reviewer','done',100);$('#mAgents').textContent='3';
+  handoff('审查报告 → 构建','审查报告',(mode==='byok'?'来源：平台模型真实调用\n\n':'来源：本地模拟\n\n')+reviewText);
+  handoffs++;$('#mHandoffs').textContent=handoffs;await sleep(520);
+
+  setAgent('coder','active',70);
+  log('构建',p.fix,'fix');await sleep(800);
+  log('构建','修复完成，复审通过 ✓');await sleep(560);
+  setAgent('coder','done',100);
+  handoff('v2（修复版）→ 汇总','v2 修复版','修复：'+p.fix+'\n复审：通过 ✓\n差异：\n'+p.diff.join('\n'));
+  handoffs++;$('#mHandoffs').textContent=handoffs;await sleep(520);
+
+  setAgent('summarizer','active',60);
+  log('汇总','打包交付说明…');await sleep(700);
+  setAgent('summarizer','done',100);$('#mAgents').textContent='4';
+  log('汇总','完成。四个 Agent、'+handoffs+' 次交接，审查环节'
+    +(mode==='byok'?'由平台模型真实完成。':'在模拟模式下演示（切真实调用模式可真调模型）。'));
+  const df=$('#diff');df.style.display='block';
+  df.innerHTML='<div class="ctx">修复前后差异：</div><div class="del">'+esc(p.diff[0])
+    +'</div><div class="add">'+esc(p.diff[1])+'</div>';
+  $('#final').textContent='任务：'+task+'\n\n交付：'+p.deliver
+    +'\n\n路径：规划拆解 → 构建初版 → 审查查出问题 → 构建修复 → 汇总交付。'
+    +(mode==='byok'?'\n审查环节为开放盐城 OPC 社区平台模型真实调用，记录见下方调用记录。'
+                   :'\n当前为模拟模式；真实调用模式下审查环节将真调平台模型。');
+  done();
+}
+
+/* ---------- 模式切换与 Key 本地保存 ---------- */
+function setMode(m){
+  mode=m;
+  $('#modeSim').classList.toggle('on',m==='sim');
+  $('#modeByok').classList.toggle('on',m==='byok');
+  $('#byok').classList.toggle('show',m==='byok');
+  const pill=$('#reviewerPill');
+  if(m==='byok'){
+    pill.textContent='真实调用';pill.className='pill real';
+    $('#modeNote').innerHTML='当前为<b>真实调用模式</b>：审查 Agent 真调平台模型（需填自己的 Key），其余三环节为标注的模拟。';
+  }else{
+    pill.textContent='模拟';pill.className='pill sim';
+    $('#modeNote').innerHTML='当前为<b>模拟模式</b>：四环节均为本地规则引擎演示，不产生真实模型调用。';
+  }
+}
+$('#modeSim').addEventListener('click',()=>setMode('sim'));
+$('#modeByok').addEventListener('click',()=>setMode('byok'));
+try{
+  const savedKey=localStorage.getItem('agentrelay_opencsg_key');
+  if(savedKey)$('#apiKey').value=savedKey;
+  const savedModel=localStorage.getItem('agentrelay_opencsg_model');
+  if(savedModel)$('#model').value=savedModel;
+}catch(e){}
+$('#apiKey').addEventListener('change',()=>{
+  try{localStorage.setItem('agentrelay_opencsg_key',$('#apiKey').value.trim());}catch(e){}
+});
+$('#model').addEventListener('change',()=>{
+  try{localStorage.setItem('agentrelay_opencsg_model',$('#model').value.trim());}catch(e){}
+});
+$('#clearKey').addEventListener('click',()=>{
+  $('#apiKey').value='';
+  try{localStorage.removeItem('agentrelay_opencsg_key');}catch(e){}
+});
+$('#run').addEventListener('click',run);
+$$('.chip').forEach(c=>c.addEventListener('click',()=>{$('#task').value=c.textContent;}));
+$('#task').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+
+/* ---------- 真实调用证据（参赛方实测注入） ---------- */
+const EVIDENCE=[{"scenario": "制造业售后工单分派", "time": "2026-12-28 20:45:56 CST", "model": "deepseek-v4.1-flash-1017（响应模型 deepseek-v4-1-flash-261017）", "prompt_tokens": 222, "completion_tokens": 800, "reasoning_tokens": 405, "total_tokens": 1022, "elapsed_s": 8.35, "output": "1. **问题**：仅按客户等级分派，B/C级客户的安全故障、停线故障可能被A级普通工单挤占。  \n**严重程度**：高  \n**修复建议**：先按安全/停线/紧急等级定优先级，再叠加客户等级；设紧急工单直通通道，可跨客户等级派单。\n\n2. **问题**：未识别安全类、法规类故障，缺少强制升级和资质要求。  \n**严重程度**：高  \n**修复建议**：增加安全类标签与规则：安全/法规故障强制最高优先级，派高级工程师并同步主管，必要时立即升级。\n\n3. **问题**：无技能匹配时“随机派给当班工程师”，且未考虑工程师负载、休假、资质，易错配和积压。  \n**严重程度**：高  \n**修复建议**：按技能矩阵+可用状态+当前负载+休假派单；无匹配转专家池或技能组负责人，禁止随机派单。\n\n4. **问题**：重复报修未去重，同一设备/故障码可能重复派单，掩盖根因。  \n**严重程度**：中  \n**修复建议**：按设备/工位/故障码/客户关联历史工单；重复报修自动合并或升级，并通知质量/维修主管。\n\n5. **问题**：48小时才升级过慢，生产停线损失大；48小时未评价视为满意会掩盖不满。  \n**严重程度**：高  \n**修复建议**：按SLA分级设响应/升级时限，安全/停线类分钟级升级；未评价仅记“未评价”，抽样回访而非默认满意。\n\n**总体结论**：方案需从“客户等级优先”改为“安全与停线优先、技能负载匹配、SLA分级升级”，并补齐"}, {"scenario": "园区运营活动方案审查", "time": "2026-12-28 20:46:04 CST", "model": "deepseek-v4.1-flash-1017（响应模型 deepseek-v4-1-flash-261017）", "prompt_tokens": 225, "completion_tokens": 800, "reasoning_tokens": 386, "total_tokens": 1025, "elapsed_s": 8.14, "output": "1. **问题：流程时长算术不符** / **严重程度：高** / **修复建议：** 领导30分钟+5位嘉宾×30分钟+自由交流30分钟=210分钟（3.5小时），超出3小时。应压缩为：领导10分钟、嘉宾5×20分钟、问答/自由交流40分钟，总210分钟内重新配平，或延长至3.5小时并提前告知。\n\n2. **问题：预计100人但无报名机制，到场率与茶歇风险大** / **严重程度：高** / **修复建议：** 改为提前报名+审核/确认，设置候补和提醒；按报名数80%预估到场，茶歇按“报名确认数×90%+少量余量”准备，避免100人份浪费或不足。\n\n3. **问题：宣传仅提前3天单条群通知，触达和转化不足** / **严重程度：中高** / **修复建议：** 至少提前7—10天预热，采用报名海报+群公告+私信邀请+嘉宾转发；活动前1天和当天发提醒，并明确报名截止与候补规则。\n\n4. **问题：目标人群时间与形式匹配不足** / **严重程度：中** / **修复建议：** 一人公司创业者周六下午可能处理业务或家庭事务。建议先做时间投票，提供13:30—16:30或工作日晚间备选；园区会议室需补充交通与停车指引。\n\n5. **问题：AI工具主题但互动/实操不足** / **严重程度：中** / **修复建议：** 5位嘉宾连续分享易变成讲座。应加入工具现场演示、10分钟快闪案例、分组实操或问答，并设置“带走一个可立即使用的工具清单”。\n\n6. **问题：物料与演示风险未列** / **严重程度：中** / **修复建议：** 明确投影、网络"}];
+(function renderEvidence(){
+  const box=$('#evidence');
+  let html='<table><thead><tr><th>场景</th><th>时间</th><th>模型</th><th>Token 用量</th><th>耗时</th></tr></thead><tbody>';
+  for(const e of EVIDENCE){
+    html+='<tr><td>'+esc(e.scenario)+'</td><td>'+esc(e.time)+'</td><td><code>'+esc(e.model)
+      +'</code></td><td>输入 '+e.prompt_tokens+' / 输出 '+e.completion_tokens
+      +'（含推理 '+e.reasoning_tokens+'）/ 合计 '+e.total_tokens+'</td><td>'+e.elapsed_s+' 秒</td></tr>';
+  }
+  html+='</tbody></table>';
+  for(const e of EVIDENCE){
+    html+='<details><summary>'+esc(e.scenario)+' — 审查输出全文</summary><pre>'+esc(e.output)+'</pre></details>';
+  }
+  box.innerHTML=html;
+})();
+</script>
+</body>
+</html>
